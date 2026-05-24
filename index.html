@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Math-mazement</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Arial Rounded MT Bold', Arial, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh; color: #fff; overflow-x: hidden;
+    }
+    .screen { display: none; min-height: 100vh; }
+    .screen.active { display: flex; flex-direction: column; align-items: center; }
+
+    /* ── AUTH ──────────────────────────────────── */
+    #auth-screen { justify-content: center; padding: 24px; }
+    .auth-card {
+      background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.15);
+      border-radius: 24px; padding: 48px 40px; width: 100%; max-width: 360px;
+      backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 16px;
+    }
+    .game-title { font-size: 2.4rem; font-weight: 900; text-align: center; color: #ffd700; text-shadow: 0 0 20px rgba(255,215,0,0.5); margin-bottom: 4px; }
+    .subtitle { text-align: center; color: #aaa; font-size: 0.9rem; margin-bottom: 12px; }
+    input {
+      width: 100%; padding: 12px 16px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.1); color: #fff; font-size: 1rem; outline: none; transition: border-color 0.2s;
+    }
+    input::placeholder { color: rgba(255,255,255,0.4); }
+    input:focus { border-color: #ffd700; }
+    .btn { width: 100%; padding: 14px; border-radius: 12px; border: none; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: transform 0.1s, opacity 0.2s; }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { cursor: not-allowed; }
+    .btn-primary { background: #ffd700; color: #1a1a2e; }
+    .btn-secondary { background: transparent; color: #ffd700; border: 2px solid #ffd700; }
+    .status-msg { font-size: 0.85rem; text-align: center; min-height: 20px; }
+
+    /* ── SPEED ─────────────────────────────────── */
+    #speed-screen { justify-content: center; padding: 32px 24px; gap: 28px; }
+    .speed-title { font-size: 1.8rem; font-weight: 900; color: #ffd700; text-align: center; text-shadow: 0 0 20px rgba(255,215,0,0.4); }
+    .speed-subtitle { color: #aaa; text-align: center; font-size: 0.9rem; margin-top: -20px; }
+    .speed-cards { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 420px; }
+    .speed-card {
+      background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.15); border-radius: 20px;
+      padding: 20px 24px; cursor: pointer; transition: border-color 0.2s, background 0.2s, transform 0.1s;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .speed-card:hover { background: rgba(255,215,0,0.08); border-color: #ffd700; transform: scale(1.01); }
+    .speed-card-left { display: flex; flex-direction: column; gap: 4px; }
+    .speed-name { font-size: 1.3rem; font-weight: 900; }
+    .speed-name.easy { color: #7bed9f; } .speed-name.medium { color: #ffd700; } .speed-name.hard { color: #ff6b6b; }
+    .speed-detail { color: #aaa; font-size: 0.82rem; }
+    .speed-emoji { font-size: 2.4rem; }
+
+    /* ── MAP ───────────────────────────────────── */
+    #map-screen { justify-content: flex-start; }
+    .map-header {
+      width: 100%; display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 24px; background: rgba(0,0,0,0.3); border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .map-header-left { display: flex; align-items: center; gap: 10px; }
+    .map-rowen { font-size: 1.6rem; animation: bob 1.5s ease-in-out infinite alternate; }
+    @keyframes bob { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+    .map-player { font-size: 0.9rem; color: #aaa; }
+    .map-player strong { color: #ffd700; }
+    .map-header-right { display: flex; align-items: center; gap: 12px; }
+    .trophy-count { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: #ffd700; }
+    .speed-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; }
+    .speed-badge.easy   { background: rgba(123,237,159,0.2); color: #7bed9f; border: 1px solid #7bed9f; }
+    .speed-badge.medium { background: rgba(255,215,0,0.2);   color: #ffd700; border: 1px solid #ffd700; }
+    .speed-badge.hard   { background: rgba(255,107,107,0.2); color: #ff6b6b; border: 1px solid #ff6b6b; }
+    .signout-link { color: #555; font-size: 0.75rem; cursor: pointer; text-decoration: underline; }
+    .world-map { width: 100%; max-width: 480px; padding: 24px 24px 48px; display: flex; flex-direction: column; }
+    .world-row { display: flex; align-items: center; }
+    .world-row.right { flex-direction: row-reverse; }
+    .world-node {
+      flex: 0 0 auto; width: 120px; background: rgba(255,255,255,0.07);
+      border: 3px solid rgba(255,255,255,0.15); border-radius: 20px; padding: 14px 12px;
+      text-align: center; cursor: pointer; transition: transform 0.15s, border-color 0.2s, background 0.2s; position: relative;
+    }
+    .world-node:not(.locked):hover { transform: scale(1.06); }
+    .world-node.completed { border-color: #7bed9f; background: rgba(123,237,159,0.1); }
+    .world-node.current { border-color: #ffd700; background: rgba(255,215,0,0.12); animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 20px rgba(255,215,0,0.3); } 50% { box-shadow: 0 0 36px rgba(255,215,0,0.6); } }
+    .world-node.locked { opacity: 0.35; cursor: not-allowed; filter: grayscale(0.6); }
+    .world-emoji { font-size: 2rem; display: block; margin-bottom: 4px; }
+    .world-name  { font-size: 0.7rem; font-weight: 800; color: #fff; line-height: 1.2; }
+    .world-num   { font-size: 0.65rem; color: #aaa; margin-top: 2px; }
+    .world-check { position: absolute; top: -8px; right: -8px; font-size: 1rem; }
+    .path-segment { flex: 1; height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; margin: 0 4px; }
+    .path-segment.done { background: linear-gradient(90deg, #7bed9f, #55efc4); }
+    .connector { width: 4px; height: 32px; background: rgba(255,255,255,0.15); border-radius: 2px; position: relative; }
+    .connector.right-side { margin-left: calc(100% - 62px); }
+    .connector.left-side  { margin-left: 58px; }
+    .connector.done { background: #7bed9f; }
+
+    /* ── MAP ROWEN EVOLUTION ───────────────────── */
+    .map-rowen-wrap { display: flex; flex-direction: column; align-items: center; }
+    .map-rowen-powers { font-size: 0.85rem; line-height: 1; min-height: 14px; letter-spacing: 2px; }
+
+    /* ── WORLD COMPLETE SCREEN ──────────────────── */
+    #world-complete-screen { justify-content: center; position: relative; overflow: hidden; }
+    #wc-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+    .wc-confetti-piece {
+      position: absolute; border-radius: 2px;
+      animation: wc-confetti-fall linear forwards;
+    }
+    @keyframes wc-confetti-fall {
+      0%   { transform: translateY(-30px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+    .wc-content {
+      display: flex; flex-direction: column; align-items: center; gap: 18px;
+      padding: 32px 24px; text-align: center; position: relative; z-index: 1; max-width: 400px;
+    }
+    .wc-world-emoji { font-size: 5rem; animation: wc-pop 0.6s ease; }
+    @keyframes wc-pop {
+      0%  { transform: scale(0) rotate(-20deg); }
+      70% { transform: scale(1.3) rotate(5deg); }
+      100%{ transform: scale(1) rotate(0deg); }
+    }
+    .wc-title {
+      font-size: 2.5rem; font-weight: 900; color: #ffd700;
+      text-shadow: 0 0 30px rgba(255,215,0,0.6); animation: wc-slide 0.5s 0.3s both;
+    }
+    .wc-world-name       { font-size: 1.1rem; color: #aaa; animation: wc-slide 0.5s 0.45s both; }
+    .wc-trophy-announce  { font-size: 1.6rem; font-weight: 900; color: #ffd700; animation: wc-slide 0.5s 0.6s both; }
+    .wc-power-box {
+      background: rgba(255,215,0,0.08); border: 2px solid rgba(255,215,0,0.35);
+      border-radius: 18px; padding: 14px 28px; animation: wc-slide 0.5s 0.75s both;
+    }
+    .wc-power-label { font-size: 0.72rem; color: #aaa; text-transform: uppercase; letter-spacing: 1px; }
+    .wc-power-name  { font-size: 1.5rem; font-weight: 900; color: #ffd700; margin-top: 4px; }
+    .wc-rowen-section {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      animation: wc-slide 0.5s 0.9s both;
+    }
+    .wc-rowen-big    { font-size: 3.5rem; animation: bob 1.5s ease-in-out infinite alternate; }
+    .wc-rowen-powers { font-size: 1.3rem; letter-spacing: 3px; min-height: 1.4rem; }
+    .wc-rowen-title  { font-size: 0.88rem; color: #7bed9f; font-weight: 800; }
+    .wc-continue-btn {
+      margin-top: 8px; padding: 16px 40px; border-radius: 18px; border: none;
+      background: #ffd700; color: #1a1a2e; font-size: 1.1rem; font-weight: 900;
+      cursor: pointer; transition: transform 0.1s; animation: wc-slide 0.5s 1.1s both;
+    }
+    .wc-continue-btn:hover  { transform: scale(1.05); }
+    .wc-continue-btn:active { transform: scale(0.95); }
+    @keyframes wc-slide {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── TROPHY SHELF ───────────────────────────── */
+    #trophy-screen { justify-content: flex-start; }
+    .trophy-header {
+      width: 100%; display: flex; align-items: center; gap: 16px; padding: 16px 24px;
+      background: rgba(0,0,0,0.3); border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .trophy-shelf-sub { color: #aaa; font-size: 0.85rem; padding: 12px 24px 0; text-align: center; width: 100%; }
+    .trophy-list { width: 100%; max-width: 480px; padding: 16px 24px; display: flex; flex-direction: column; gap: 10px; }
+    .trophy-item {
+      display: flex; align-items: center; gap: 14px;
+      background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 16px; padding: 14px 18px;
+    }
+    .trophy-item.earned { border-color: #ffd700; background: rgba(255,215,0,0.07); }
+    .trophy-item-emoji  { font-size: 2rem; flex-shrink: 0; }
+    .trophy-item-info   { flex: 1; }
+    .trophy-item-name   { font-size: 0.95rem; font-weight: 800; }
+    .trophy-item-power  { font-size: 0.78rem; color: #7bed9f; margin-top: 3px; }
+    .trophy-icon        { font-size: 1.4rem; flex-shrink: 0; }
+
+    /* ── LEVEL SELECT ──────────────────────────── */
+    #level-screen { justify-content: flex-start; }
+    .level-header {
+      width: 100%; display: flex; align-items: center; gap: 16px; padding: 16px 24px;
+      background: rgba(0,0,0,0.3); border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .back-btn { background: rgba(255,255,255,0.1); border: none; border-radius: 10px; padding: 8px 14px; color: #fff; font-size: 1rem; cursor: pointer; transition: background 0.2s; }
+    .back-btn:hover { background: rgba(255,255,255,0.2); }
+    .level-header-info { flex: 1; }
+    .level-world-name { font-size: 1.1rem; font-weight: 900; color: #ffd700; }
+    .level-world-sub  { font-size: 0.8rem; color: #aaa; }
+    .level-list { width: 100%; max-width: 480px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+    .level-card {
+      background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.12);
+      border-radius: 16px; padding: 16px 20px; display: flex; align-items: center; gap: 16px;
+      cursor: pointer; transition: transform 0.1s, border-color 0.2s, background 0.2s;
+    }
+    .level-card:not(.locked):hover { border-color: #ffd700; background: rgba(255,215,0,0.08); transform: scale(1.01); }
+    .level-card.completed { border-color: #7bed9f; background: rgba(123,237,159,0.08); }
+    .level-card.boss-card { border-color: #ff6b6b; background: rgba(255,107,107,0.07); }
+    .level-card.boss-card:not(.locked):hover { background: rgba(255,107,107,0.15); }
+    .level-card.locked { opacity: 0.4; cursor: not-allowed; }
+    .level-num-badge { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; background: rgba(255,255,255,0.1); }
+    .level-card.completed .level-num-badge { background: rgba(123,237,159,0.2); }
+    .level-card.boss-card .level-num-badge  { background: rgba(255,107,107,0.2); }
+    .level-info { flex: 1; }
+    .level-title { font-size: 0.95rem; font-weight: 800; }
+    .level-skill { font-size: 0.78rem; color: #aaa; margin-top: 2px; }
+    .level-status { font-size: 1.2rem; }
+
+    /* ── QUESTION SCREEN ────────────────────────── */
+    #question-screen { justify-content: flex-start; padding: 0; position: relative; }
+
+    .q-header {
+      width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 20px;
+      background: rgba(0,0,0,0.4); border-bottom: 1px solid rgba(255,255,255,0.1); flex-shrink: 0;
+    }
+    .q-back { background: rgba(255,255,255,0.1); border: none; border-radius: 8px; padding: 6px 12px; color: #fff; font-size: 0.85rem; cursor: pointer; }
+    .q-info { flex: 1; }
+    .q-world  { font-size: 0.75rem; color: #aaa; }
+    .q-level  { font-size: 0.9rem; font-weight: 800; color: #ffd700; }
+    .q-progress { font-size: 0.85rem; color: #aaa; white-space: nowrap; }
+
+    .timer-wrap { width: 100%; padding: 10px 20px 6px; flex-shrink: 0; }
+    .timer-bar-bg { width: 100%; height: 12px; background: rgba(255,255,255,0.1); border-radius: 6px; overflow: hidden; }
+    .timer-bar-fill { height: 100%; border-radius: 6px; transition: width 0.1s linear, background 0.3s; background: #7bed9f; }
+    .timer-row { display: flex; justify-content: flex-end; margin-top: 4px; }
+    .timer-text { font-size: 0.85rem; color: #aaa; font-weight: 800; }
+
+    .enemy-section { display: flex; flex-direction: column; align-items: center; padding: 16px 0 8px; flex-shrink: 0; }
+    .enemy-emoji { font-size: 5rem; transition: transform 0.1s; line-height: 1; }
+    .enemy-emoji.shake { animation: shake 0.4s ease; }
+    .enemy-emoji.bounce { animation: bigbounce 0.5s ease; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-12px)} 40%{transform:translateX(12px)} 60%{transform:translateX(-8px)} 80%{transform:translateX(8px)} }
+    @keyframes bigbounce { 0%,100%{transform:scale(1)} 40%{transform:scale(1.25)} 70%{transform:scale(0.9)} }
+    .enemy-name { font-size: 0.8rem; color: #aaa; margin-top: 4px; }
+
+    .question-area { width: 100%; max-width: 480px; padding: 8px 24px 16px; flex-shrink: 0; }
+    .question-prompt { font-size: 1.2rem; font-weight: 800; text-align: center; color: #fff; line-height: 1.4; white-space: pre-wrap; }
+    .big-number { font-size: 6rem; font-weight: 900; text-align: center; color: #ffd700; line-height: 1; margin: 8px 0; text-shadow: 0 0 30px rgba(255,215,0,0.5); }
+    .emoji-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 12px 0; font-size: 1.8rem; line-height: 1.3; }
+
+    .answer-area { width: 100%; max-width: 480px; padding: 0 20px 20px; flex: 1; }
+
+    .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .choice-btn {
+      padding: 18px 12px; border-radius: 16px; border: 3px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08); color: #fff; font-size: 1.5rem; font-weight: 900;
+      cursor: pointer; transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+    .choice-btn:hover:not(:disabled) { border-color: #ffd700; background: rgba(255,215,0,0.15); transform: scale(1.04); }
+    .choice-btn:active:not(:disabled) { transform: scale(0.96); }
+    .choice-btn.correct { border-color: #7bed9f; background: rgba(123,237,159,0.3); }
+    .choice-btn.wrong   { border-color: #ff6b6b; background: rgba(255,107,107,0.3); }
+
+    .numeric-form { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .numeric-inputs { display: flex; align-items: center; gap: 12px; }
+    .numeric-input {
+      font-size: 2.2rem; font-weight: 900; text-align: center;
+      width: 120px; padding: 12px; border-radius: 16px;
+      border: 3px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1);
+      color: #ffd700; outline: none; transition: border-color 0.2s;
+    }
+    .numeric-input:focus { border-color: #ffd700; }
+    .remainder-label { font-size: 1rem; color: #aaa; font-weight: 800; }
+    .submit-btn {
+      padding: 16px 40px; border-radius: 16px; border: none;
+      background: #ffd700; color: #1a1a2e; font-size: 1.1rem; font-weight: 900;
+      cursor: pointer; transition: transform 0.1s, opacity 0.2s;
+    }
+    .submit-btn:hover { transform: scale(1.04); }
+    .submit-btn:active { transform: scale(0.96); }
+
+    /* ── FEEDBACK OVERLAY ───────────────────────── */
+    .feedback-overlay {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px;
+      pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 100;
+    }
+    .feedback-overlay.show { opacity: 1; pointer-events: all; }
+    .feedback-overlay.correct-bg { background: rgba(123,237,159,0.15); }
+    .feedback-overlay.wrong-bg   { background: rgba(255,107,107,0.15); }
+    .feedback-big   { font-size: 5rem; animation: pop 0.4s ease; }
+    .feedback-text  { font-size: 1.6rem; font-weight: 900; text-align: center; padding: 0 24px; }
+    .feedback-sub   { font-size: 1rem; color: #ddd; text-align: center; }
+    @keyframes pop { 0%{transform:scale(0.5)} 70%{transform:scale(1.15)} 100%{transform:scale(1)} }
+
+    .boss-timer-strip {
+      width: 100%; padding: 6px 20px 0; flex-shrink: 0;
+      display: flex; align-items: center; gap: 10px; font-size: 0.8rem; color: #ff9f43;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── AUTH ──────────────────────────────────────────── -->
+<div id="auth-screen" class="screen active">
+  <div class="auth-card">
+    <div class="game-title">🐍 Math-mazement</div>
+    <div class="subtitle">Help Rowen rescue Princess V!</div>
+    <input type="text"     id="username-input" placeholder="Display name (new accounts)" />
+    <input type="email"    id="email-input"    placeholder="Email" />
+    <input type="password" id="password-input" placeholder="Password" />
+    <div class="status-msg" id="auth-error"></div>
+    <button class="btn btn-primary"   id="login-btn">Log In</button>
+    <button class="btn btn-secondary" id="signup-btn">Create Account</button>
+    <div class="status-msg" style="color:#555">New here? Fill in a display name above ↑</div>
+  </div>
+</div>
+
+<!-- ── SPEED SELECTION ────────────────────────────────── -->
+<div id="speed-screen" class="screen">
+  <div class="speed-title">🐍 Choose Your Speed</div>
+  <div class="speed-subtitle">Can't be changed once you start — choose wisely!</div>
+  <div class="speed-cards">
+    <div class="speed-card" data-speed="easy">
+      <div class="speed-card-left">
+        <div class="speed-name easy">Easy</div>
+        <div class="speed-detail">20 sec per question · 2 min boss timer</div>
+      </div>
+      <div class="speed-emoji">🐢</div>
+    </div>
+    <div class="speed-card" data-speed="medium">
+      <div class="speed-card-left">
+        <div class="speed-name medium">Medium</div>
+        <div class="speed-detail">15 sec per question · 90 sec boss timer</div>
+      </div>
+      <div class="speed-emoji">🐍</div>
+    </div>
+    <div class="speed-card" data-speed="hard">
+      <div class="speed-card-left">
+        <div class="speed-name hard">Hard</div>
+        <div class="speed-detail">10 sec per question · 60 sec boss timer</div>
+      </div>
+      <div class="speed-emoji">🦅</div>
+    </div>
+  </div>
+  <div class="status-msg" id="speed-error"></div>
+</div>
+
+<!-- ── WORLD MAP ──────────────────────────────────────── -->
+<div id="map-screen" class="screen">
+  <div class="map-header">
+    <div class="map-header-left">
+      <div class="map-rowen-wrap">
+        <div class="map-rowen">🐍</div>
+        <div class="map-rowen-powers" id="map-rowen-powers"></div>
+      </div>
+      <div class="map-player">Playing as <strong id="map-player-name"></strong></div>
+    </div>
+    <div class="map-header-right">
+      <div class="trophy-count" id="trophy-btn" style="cursor:pointer" title="View trophy shelf">🏆 <span id="trophy-count">0</span>/7</div>
+      <div class="speed-badge" id="speed-badge">Easy</div>
+      <span class="signout-link" id="map-signout">sign out</span>
+    </div>
+  </div>
+  <div class="world-map" id="world-map"></div>
+</div>
+
+<!-- ── LEVEL SELECT ───────────────────────────────────── -->
+<div id="level-screen" class="screen">
+  <div class="level-header">
+    <button class="back-btn" id="back-btn">← Map</button>
+    <div class="level-header-info">
+      <div class="level-world-name" id="level-world-name"></div>
+      <div class="level-world-sub"  id="level-world-sub"></div>
+    </div>
+    <div id="level-world-emoji" style="font-size:2rem"></div>
+  </div>
+  <div class="level-list" id="level-list"></div>
+</div>
+
+<!-- ── QUESTION SCREEN ───────────────────────────────── -->
+<div id="question-screen" class="screen">
+  <div class="q-header">
+    <button class="q-back" id="q-back-btn">✕</button>
+    <div class="q-info">
+      <div class="q-world"  id="q-world-name"></div>
+      <div class="q-level"  id="q-level-name"></div>
+    </div>
+    <div class="q-progress" id="q-progress">Q 1/4</div>
+  </div>
+
+  <!-- Boss: single shared timer strip -->
+  <div class="boss-timer-strip" id="boss-timer-strip" style="display:none">
+    ⚡ Boss timer: <strong id="boss-timer-text">120s</strong>
+  </div>
+
+  <!-- Per-question timer -->
+  <div class="timer-wrap" id="timer-wrap">
+    <div class="timer-bar-bg"><div class="timer-bar-fill" id="timer-bar-fill"></div></div>
+    <div class="timer-row"><span class="timer-text" id="timer-text">20</span></div>
+  </div>
+
+  <div class="enemy-section">
+    <div class="enemy-emoji" id="enemy-emoji">🦈</div>
+    <div class="enemy-name"  id="enemy-name"></div>
+  </div>
+
+  <div class="question-area">
+    <div class="question-prompt" id="question-prompt"></div>
+    <div class="big-number"      id="big-number"></div>
+    <div class="emoji-grid"      id="emoji-grid"></div>
+  </div>
+
+  <div class="answer-area" id="answer-area"></div>
+
+  <!-- Feedback overlay -->
+  <div class="feedback-overlay" id="feedback-overlay">
+    <div class="feedback-big"  id="feedback-big"></div>
+    <div class="feedback-text" id="feedback-text"></div>
+    <div class="feedback-sub"  id="feedback-sub"></div>
+  </div>
+</div>
+
+<!-- ── WORLD COMPLETE ──────────────────────────────────── -->
+<div id="world-complete-screen" class="screen">
+  <div id="wc-confetti"></div>
+  <div class="wc-content">
+    <div class="wc-world-emoji" id="wc-world-emoji">🏖️</div>
+    <div class="wc-title">World Complete!</div>
+    <div class="wc-world-name" id="wc-world-name"></div>
+    <div class="wc-trophy-announce">🏆 Trophy Earned!</div>
+    <div class="wc-power-box">
+      <div class="wc-power-label">New Power Unlocked</div>
+      <div class="wc-power-name" id="wc-power-name"></div>
+    </div>
+    <div class="wc-rowen-section">
+      <div class="wc-rowen-big">🐍</div>
+      <div class="wc-rowen-powers" id="wc-rowen-powers-display"></div>
+      <div class="wc-rowen-title" id="wc-rowen-title"></div>
+    </div>
+    <button class="wc-continue-btn" id="wc-continue-btn">To the Map! →</button>
+  </div>
+</div>
+
+<!-- ── TROPHY SHELF ───────────────────────────────────── -->
+<div id="trophy-screen" class="screen">
+  <div class="trophy-header">
+    <button class="back-btn" id="trophy-back-btn">← Map</button>
+    <div style="font-size:1.15rem;font-weight:900;color:#ffd700">🏆 Trophy Shelf</div>
+  </div>
+  <div class="trophy-shelf-sub" id="trophy-shelf-sub">0 of 7 trophies</div>
+  <div class="trophy-list" id="trophy-list"></div>
+</div>
+
+<script type="module">
+import { supabase }                    from './supabase.js'
+import { makeLevel, makeQuestion }     from './questions.js'
+
+// ──────────────────────────────────────────────────────────────
+// WORLD DATA
+// ──────────────────────────────────────────────────────────────
+const WORLDS = [
+  { id:1, name:'Counting Cove',          emoji:'🏖️', boss:'Shark',          bossEmoji:'🦈', power:'Venom Spit',
+    levelEmojis:['🦀','🐠','🐚','🌊'], habitat:'Tide pools & beach',
+    levels:[
+      {name:'Tide Pool Treasures',skill:'Identify & read numbers 1–10'},
+      {name:'Bubble Pop',        skill:'Count objects 1–20'},
+      {name:'Shell Sequence',    skill:'Order numbers & fill in blanks'},
+      {name:'Wave Race',         skill:'Skip counting by 2s and 5s'},
+      {name:'Shark Attack',      skill:'Mixed – all Counting Cove skills', boss:true},
+    ]},
+  { id:2, name:'Addition Amazon',        emoji:'🌿', boss:'Hippo',          bossEmoji:'🦛', power:'Fangs',
+    levelEmojis:['🐸','🦜','🌺','🌿'], habitat:'Tropical rainforest',
+    levels:[
+      {name:'Raindrops',       skill:'Adding 1–5, conceptual'},
+      {name:'Vine Swing',      skill:'Adding within 10'},
+      {name:'Canopy Climb',    skill:'Adding within 20'},
+      {name:'River Rush',      skill:'Two digit + one digit'},
+      {name:'Hippo Stampede',  skill:'Mixed addition up to 20', boss:true},
+    ]},
+  { id:3, name:'Subtraction Swamp',      emoji:'🌊', boss:'Crocodile',      bossEmoji:'🐊', power:'Rattle',
+    levelEmojis:['🐸','🌱','🍄','🦟'], habitat:'Murky bayou swamp',
+    levels:[
+      {name:'Muddy Waters',    skill:'Subtracting within 5'},
+      {name:'Lily Pad Leap',   skill:'Subtracting within 10'},
+      {name:'Swamp Crossing',  skill:'Subtracting within 20'},
+      {name:'Quicksand',       skill:'Two digit – one digit'},
+      {name:'Croc Snap',       skill:'Mixed subtraction up to 20', boss:true},
+    ]},
+  { id:4, name:'Multiplication Mountain',emoji:'⛰️', boss:'Giant Hawk',     bossEmoji:'🦅', power:'Electric Eel Powers',
+    levelEmojis:['🐺','🦌','🌨️','⛰️'], habitat:'Snowy mountain peaks',
+    levels:[
+      {name:'Base Camp',    skill:'Multiplication as groups'},
+      {name:'Rocky Trail',  skill:'2s and 5s times tables'},
+      {name:'Summit Push',  skill:'3s and 4s times tables'},
+      {name:'Storm Cloud',  skill:'6s, 7s, 8s, 9s times tables'},
+      {name:'Hawk Dive',    skill:'Mixed times tables 1–9', boss:true},
+    ]},
+  { id:5, name:'Division Desert',        emoji:'🏜️', boss:'Rattlesnake',    bossEmoji:'🐍', power:'Komodo Dragon Legs',
+    levelEmojis:['🌵','🦂','☀️','🏜️'], habitat:'Scorching desert',
+    levels:[
+      {name:'Sand Dunes',      skill:'Division as equal sharing'},
+      {name:'Oasis',           skill:'Dividing by 2 and 5'},
+      {name:'Mirage',          skill:'Dividing by 3 and 4'},
+      {name:"Rattler's Ridge", skill:'Dividing by 6–9'},
+      {name:'Snake Showdown',  skill:'Mixed division + remainders', boss:true},
+    ]},
+  { id:6, name:'Big Numbers Bayou',      emoji:'🌿', boss:'Snapping Turtle', bossEmoji:'🐢', power:'Super Jump',
+    levelEmojis:['🌿','💧','🐊','🌊'], habitat:'Dense southern bayou',
+    levels:[
+      {name:'Bayou Mist',   skill:'Addition with carrying'},
+      {name:'Deep Water',   skill:'Subtraction with borrowing'},
+      {name:'Gator Alley',  skill:'Double digit × single digit'},
+      {name:'Flood Season', skill:'Division with remainders'},
+      {name:'Turtle Smash', skill:'Mixed big number operations', boss:true},
+    ]},
+  { id:7, name:'Enchanted Forest',       emoji:'🌲', boss:'Ogre',           bossEmoji:'👹', power:'Lightning Speed',
+    levelEmojis:['🌲','🌑','🚪','⚡'], habitat:'Magical dark forest',
+    levels:[
+      {name:'Forest Edge',    skill:'Mixed add & subtract, large numbers'},
+      {name:'Dark Woods',     skill:'Mixed multiply & divide'},
+      {name:"Ogre's Gate",    skill:'Multi-step problems'},
+      {name:'Final Approach', skill:'Full mixed operations'},
+      {name:'Ogre Battle',    skill:'Everything – full mastery', boss:true},
+    ]},
+]
+
+const SPEED_CONFIG = {
+  easy:   { perQ: 20, boss: 120 },
+  medium: { perQ: 15, boss: 90  },
+  hard:   { perQ: 10, boss: 60  },
+}
+
+const ROWEN_POWER_EMOJIS = ['💚','🦷','🎵','⚡','🦵','🌟','⚡']
+const ROWEN_TITLES = [
+  'Baby Snake', 'Venom Spitter', 'Fang Master', 'Rattle King',
+  'Electric Snake', 'Komodo Lord', 'Sky Striker', 'Lightning God',
+]
+
+function getRowenPowers(worldsCompleted) {
+  return (worldsCompleted || []).slice().sort((a,b)=>a-b).map(w => ROWEN_POWER_EMOJIS[w-1]).join('')
+}
+function getRowenTitle(worldsCompleted) {
+  return ROWEN_TITLES[Math.min((worldsCompleted||[]).length, 7)]
+}
+
+// ──────────────────────────────────────────────────────────────
+// APP STATE
+// ──────────────────────────────────────────────────────────────
+let currentUser     = null
+let currentProgress = null
+let selectedWorld   = null
+
+// Game state
+let gs = {}  // see startLevel()
+
+// ──────────────────────────────────────────────────────────────
+// SCREEN HELPERS
+// ──────────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'))
+  document.getElementById(id).classList.add('active')
+}
+function setStatus(elId, msg, isError = true) {
+  const el = document.getElementById(elId)
+  el.style.color = isError ? '#ff6b6b' : '#7bed9f'
+  el.textContent = msg
+}
+function setLoading(loading) {
+  ;['login-btn','signup-btn'].forEach(id => {
+    const el = document.getElementById(id)
+    if (el) { el.disabled = loading; el.style.opacity = loading ? '0.6' : '1' }
+  })
+}
+
+// ──────────────────────────────────────────────────────────────
+// AUTH
+// ──────────────────────────────────────────────────────────────
+const { data: { session } } = await supabase.auth.getSession()
+if (session) await loadGame(session.user)
+
+document.getElementById('signup-btn').addEventListener('click', async () => {
+  setStatus('auth-error', '')
+  const username = document.getElementById('username-input').value.trim()
+  const email    = document.getElementById('email-input').value.trim()
+  const password = document.getElementById('password-input').value
+  if (!username) return setStatus('auth-error', 'Please enter a display name.')
+  if (!email || !password) return setStatus('auth-error', 'Email and password required.')
+  if (password.length < 6) return setStatus('auth-error', 'Password must be at least 6 characters.')
+  setLoading(true)
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { username } } })
+  setLoading(false)
+  if (error) return setStatus('auth-error', error.message)
+  if (!data.session) return setStatus('auth-error', 'Account created! Check your email to confirm, then log in.', false)
+  await loadGame(data.user)
+})
+
+document.getElementById('login-btn').addEventListener('click', async () => {
+  setStatus('auth-error', '')
+  const email    = document.getElementById('email-input').value.trim()
+  const password = document.getElementById('password-input').value
+  if (!email || !password) return setStatus('auth-error', 'Email and password required.')
+  setLoading(true)
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+  setLoading(false)
+  if (error) return setStatus('auth-error', error.message)
+  await loadGame(data.user)
+})
+
+document.getElementById('map-signout').addEventListener('click', async () => {
+  await supabase.auth.signOut()
+  currentUser = null; currentProgress = null
+  showScreen('auth-screen')
+})
+
+// ──────────────────────────────────────────────────────────────
+// LOAD GAME
+// ──────────────────────────────────────────────────────────────
+async function loadGame(user) {
+  currentUser = user
+  const { data: profile } = await supabase.from('profiles').select('username').eq('id', user.id).single()
+  const { data: progress } = await supabase.from('progress').select('*').eq('user_id', user.id).single()
+  let isNew = false
+  if (!progress) {
+    await supabase.from('progress').insert({ user_id: user.id })
+    const { data: fresh } = await supabase.from('progress').select('*').eq('user_id', user.id).single()
+    currentProgress = fresh; isNew = true
+  } else {
+    currentProgress = progress
+  }
+  currentProgress._username = profile?.username ?? user.email
+  if (isNew) { showScreen('speed-screen'); return }
+  showMap()
+}
+
+// ──────────────────────────────────────────────────────────────
+// SPEED SELECTION
+// ──────────────────────────────────────────────────────────────
+document.querySelectorAll('.speed-card').forEach(card => {
+  card.addEventListener('click', async () => {
+    const speed = card.dataset.speed
+    const { error } = await supabase.from('progress').update({ speed_setting: speed }).eq('user_id', currentUser.id)
+    if (error) return setStatus('speed-error', 'Could not save — try again.')
+    currentProgress.speed_setting = speed
+    showMap()
+  })
+})
+
+// ──────────────────────────────────────────────────────────────
+// WORLD MAP
+// ──────────────────────────────────────────────────────────────
+function showMap() {
+  const p = currentProgress
+  document.getElementById('map-player-name').textContent = p._username
+  document.getElementById('trophy-count').textContent = (p.trophies_earned || []).length
+  const badge = document.getElementById('speed-badge')
+  badge.textContent = p.speed_setting.charAt(0).toUpperCase() + p.speed_setting.slice(1)
+  badge.className = `speed-badge ${p.speed_setting}`
+  document.getElementById('map-rowen-powers').textContent = getRowenPowers(p.worlds_completed)
+  buildWorldMap()
+  showScreen('map-screen')
+}
+
+function getWorldState(wid) {
+  const p = currentProgress, completed = p.worlds_completed || [], cur = p.current_world || 1
+  if (completed.includes(wid)) return 'completed'
+  if (wid === cur) return 'current'
+  if (wid < cur)  return 'completed'
+  return 'locked'
+}
+
+function buildWorldMap() {
+  const container = document.getElementById('world-map')
+  container.innerHTML = ''
+  const layout = [
+    { worlds:[1,2,3], dir:'left'  },
+    { worlds:[4,5,6], dir:'right' },
+    { worlds:[7],     dir:'left'  },
+  ]
+  layout.forEach((row, ri) => {
+    if (ri > 0) {
+      const prev = layout[ri-1], lastPrev = prev.worlds[prev.worlds.length-1]
+      const done = getWorldState(lastPrev) === 'completed'
+      const conn = document.createElement('div')
+      conn.className = `connector ${prev.dir === 'left' ? 'right-side' : 'left-side'}${done ? ' done' : ''}`
+      container.appendChild(conn)
+    }
+    const rowEl = document.createElement('div')
+    rowEl.className = `world-row${row.dir === 'right' ? ' right' : ''}`
+    row.worlds.forEach((wid, i) => {
+      if (i > 0) {
+        const seg = document.createElement('div')
+        seg.className = `path-segment${getWorldState(row.worlds[i-1]) === 'completed' ? ' done' : ''}`
+        rowEl.appendChild(seg)
+      }
+      const w = WORLDS[wid-1], state = getWorldState(wid)
+      const node = document.createElement('div')
+      node.className = `world-node ${state}`
+      node.innerHTML = `
+        <span class="world-emoji">${w.emoji}</span>
+        <div class="world-name">${w.name}</div>
+        <div class="world-num">World ${wid}</div>
+        ${state==='completed'?'<span class="world-check">🏆</span>':''}
+        ${state==='current'  ?'<span class="world-check">🐍</span>':''}
+      `
+      if (state !== 'locked') node.addEventListener('click', () => openWorld(wid))
+      rowEl.appendChild(node)
+    })
+    container.appendChild(rowEl)
+  })
+}
+
+// ──────────────────────────────────────────────────────────────
+// LEVEL SELECT
+// ──────────────────────────────────────────────────────────────
+function openWorld(worldId) {
+  selectedWorld = WORLDS[worldId-1]
+  const p = currentProgress
+  const done = (p.levels_completed || {})[worldId] || []
+  document.getElementById('level-world-name').textContent = `World ${worldId}: ${selectedWorld.name}`
+  document.getElementById('level-world-sub').textContent  = selectedWorld.habitat
+  document.getElementById('level-world-emoji').textContent = selectedWorld.emoji
+  const list = document.getElementById('level-list')
+  list.innerHTML = ''
+  selectedWorld.levels.forEach((lvl, i) => {
+    const lnum = i + 1
+    const isDone    = done.includes(lnum)
+    const isBoss    = !!lvl.boss
+    const prevDone  = lnum === 1 || done.includes(lnum - 1) || isDone
+    const bossReady = isBoss && done.filter(n => n < 5).length >= 4
+    const isLocked  = !prevDone && !isDone || (isBoss && !bossReady && !isDone)
+    const card = document.createElement('div')
+    card.className = ['level-card', isBoss?'boss-card':'', isDone?'completed':'', isLocked?'locked':''].filter(Boolean).join(' ')
+    card.innerHTML = `
+      <div class="level-num-badge">${isBoss?'👑':isDone?'✅':lnum}</div>
+      <div class="level-info">
+        <div class="level-title">${lvl.name}</div>
+        <div class="level-skill">${lvl.skill}</div>
+      </div>
+      <div class="level-status">${isLocked?'🔒':isDone?'✅':isBoss?'⚡':'▶'}</div>
+    `
+    if (!isLocked) card.addEventListener('click', () => startLevel(selectedWorld.id, lnum))
+    list.appendChild(card)
+  })
+  showScreen('level-screen')
+}
+
+document.getElementById('back-btn').addEventListener('click', () => showScreen('map-screen'))
+
+// ──────────────────────────────────────────────────────────────
+// GAME LOOP
+// ──────────────────────────────────────────────────────────────
+function startLevel(worldId, levelNum) {
+  const world = WORLDS[worldId-1]
+  const isBoss = levelNum === 5
+  const cfg = SPEED_CONFIG[currentProgress.speed_setting]
+
+  gs = {
+    worldId, levelNum, world, isBoss,
+    questions: makeLevel(worldId, levelNum),
+    qIndex: 0,
+    perQMax: cfg.perQ,
+    perQLeft: cfg.perQ,
+    bossMax: cfg.boss,
+    bossLeft: cfg.boss,
+    interval: null,
+    answered: false,
+  }
+
+  // Set up header
+  document.getElementById('q-world-name').textContent = `World ${worldId}: ${world.name}`
+  document.getElementById('q-level-name').textContent = world.levels[levelNum-1].name
+  document.getElementById('enemy-emoji').textContent   = isBoss ? world.bossEmoji : world.levelEmojis[levelNum-1] || world.emoji
+  document.getElementById('enemy-name').textContent    = isBoss ? `The ${world.boss}` : world.levels[levelNum-1].name
+
+  // Boss timer strip
+  const strip = document.getElementById('boss-timer-strip')
+  const perWrap = document.getElementById('timer-wrap')
+  if (isBoss) {
+    strip.style.display = 'flex'; perWrap.style.display = 'none'
+  } else {
+    strip.style.display = 'none'; perWrap.style.display = 'block'
+  }
+
+  showScreen('question-screen')
+  hideFeedback()
+  showQuestion()
+  startTimer()
+}
+
+function showQuestion() {
+  const q = gs.questions[gs.qIndex]
+  const total = gs.questions.length
+  gs.answered = false
+
+  document.getElementById('q-progress').textContent = `Q ${gs.qIndex+1}/${total}`
+
+  const prompt = document.getElementById('question-prompt')
+  const bigNum = document.getElementById('big-number')
+  const grid   = document.getElementById('emoji-grid')
+
+  prompt.textContent = q.prompt
+  bigNum.textContent = ''
+  grid.innerHTML     = ''
+
+  // Display extras
+  if (q.display?.bigNumber !== undefined) {
+    bigNum.textContent = q.display.bigNumber
+  }
+  if (q.display?.emoji && q.display?.count !== undefined) {
+    for (let i = 0; i < q.display.count; i++) {
+      const span = document.createElement('span')
+      span.textContent = q.display.emoji
+      grid.appendChild(span)
+    }
+  }
+
+  // Render answer area
+  renderAnswerArea(q)
+
+  // Reset per-question timer if not boss
+  if (!gs.isBoss) {
+    gs.perQLeft = gs.perQMax
+    updateTimerBar()
+  }
+}
+
+function renderAnswerArea(q) {
+  const area = document.getElementById('answer-area')
+  area.innerHTML = ''
+
+  if (q.type === 'multiple_choice' || q.type === 'count_objects') {
+    const grid = document.createElement('div')
+    grid.className = 'choice-grid'
+    q.choices.forEach(val => {
+      const btn = document.createElement('button')
+      btn.className = 'choice-btn'
+      btn.textContent = val
+      btn.addEventListener('click', () => handleAnswer(val, q, btn))
+      grid.appendChild(btn)
+    })
+    area.appendChild(grid)
+
+  } else if (q.type === 'numeric') {
+    const form = document.createElement('div')
+    form.className = 'numeric-form'
+    const inp = document.createElement('input')
+    inp.type = 'number'; inp.className = 'numeric-input'; inp.placeholder = '?'
+    inp.inputMode = 'numeric'; inp.autocomplete = 'off'
+    const sub = document.createElement('button')
+    sub.className = 'submit-btn'; sub.textContent = 'Submit ▶'
+    const submit = () => {
+      const val = parseInt(inp.value, 10)
+      if (isNaN(val)) return
+      handleAnswer(val, q, null)
+    }
+    sub.addEventListener('click', submit)
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit() })
+    form.appendChild(inp); form.appendChild(sub)
+    area.appendChild(form)
+    setTimeout(() => inp.focus(), 100)
+
+  } else if (q.type === 'remainder') {
+    const form = document.createElement('div')
+    form.className = 'numeric-form'
+    const row = document.createElement('div')
+    row.className = 'numeric-inputs'
+    const inpQ = document.createElement('input')
+    inpQ.type = 'number'; inpQ.className = 'numeric-input'; inpQ.placeholder = '?'; inpQ.style.width = '90px'
+    inpQ.inputMode = 'numeric'; inpQ.autocomplete = 'off'
+    const lbl = document.createElement('span')
+    lbl.className = 'remainder-label'; lbl.textContent = 'r'
+    const inpR = document.createElement('input')
+    inpR.type = 'number'; inpR.className = 'numeric-input'; inpR.placeholder = '?'; inpR.style.width = '90px'
+    inpR.inputMode = 'numeric'; inpR.autocomplete = 'off'
+    row.appendChild(inpQ); row.appendChild(lbl); row.appendChild(inpR)
+    const sub = document.createElement('button')
+    sub.className = 'submit-btn'; sub.textContent = 'Submit ▶'
+    const submit = () => {
+      const qVal = parseInt(inpQ.value, 10), rVal = parseInt(inpR.value, 10)
+      if (isNaN(qVal) || isNaN(rVal)) return
+      handleAnswer({ q: qVal, r: rVal }, q, null)
+    }
+    sub.addEventListener('click', submit)
+    form.appendChild(row); form.appendChild(sub)
+    area.appendChild(form)
+    setTimeout(() => inpQ.focus(), 100)
+  }
+}
+
+// ── Timer ─────────────────────────────────────────────────────
+function startTimer() {
+  clearInterval(gs.interval)
+  gs.interval = setInterval(() => {
+    if (gs.answered) return
+    if (gs.isBoss) {
+      gs.bossLeft = Math.max(0, gs.bossLeft - 0.1)
+      updateBossTimer()
+      if (gs.bossLeft <= 0) { clearInterval(gs.interval); onTimeout() }
+    } else {
+      gs.perQLeft = Math.max(0, gs.perQLeft - 0.1)
+      updateTimerBar()
+      if (gs.perQLeft <= 0) { clearInterval(gs.interval); onTimeout() }
+    }
+  }, 100)
+}
+
+function updateTimerBar() {
+  const pct = gs.perQLeft / gs.perQMax
+  const fill = document.getElementById('timer-bar-fill')
+  const text = document.getElementById('timer-text')
+  fill.style.width = `${pct * 100}%`
+  fill.style.background = pct > 0.5 ? '#7bed9f' : pct > 0.25 ? '#ffd700' : '#ff6b6b'
+  text.textContent = Math.ceil(gs.perQLeft) + 's'
+}
+
+function updateBossTimer() {
+  document.getElementById('boss-timer-text').textContent = Math.ceil(gs.bossLeft) + 's'
+}
+
+// ── Answer handling ───────────────────────────────────────────
+function handleAnswer(value, q, btn) {
+  if (gs.answered) return
+  gs.answered = true
+
+  let correct = false
+  if (q.type === 'remainder') {
+    correct = value.q === q.answer && value.r === q.remainder
+  } else {
+    correct = value === q.answer
+  }
+
+  // Disable all buttons
+  document.querySelectorAll('.choice-btn, .submit-btn').forEach(b => b.disabled = true)
+
+  if (correct) {
+    if (btn) btn.classList.add('correct')
+    document.getElementById('enemy-emoji').classList.add('bounce')
+    setTimeout(() => document.getElementById('enemy-emoji').classList.remove('bounce'), 500)
+    setTimeout(onCorrect, 600)
+  } else {
+    if (btn) btn.classList.add('wrong')
+    // Highlight correct answer
+    document.querySelectorAll('.choice-btn').forEach(b => {
+      if (parseInt(b.textContent) === q.answer) b.classList.add('correct')
+    })
+    document.getElementById('enemy-emoji').classList.add('shake')
+    setTimeout(() => document.getElementById('enemy-emoji').classList.remove('shake'), 400)
+    setTimeout(onWrong, 700)
+  }
+}
+
+function onTimeout() {
+  if (gs.answered) return
+  gs.answered = true
+  document.querySelectorAll('.choice-btn, .submit-btn').forEach(b => b.disabled = true)
+  document.getElementById('enemy-emoji').classList.add('shake')
+  showFeedback('⏰', "Time's up!", 'wrong-bg')
+  setTimeout(doRestart, 2000)
+}
+
+function onCorrect() {
+  clearInterval(gs.interval)
+  gs.qIndex++
+  if (gs.qIndex < gs.questions.length) {
+    showQuestion()
+    if (!gs.isBoss) {
+      gs.perQLeft = gs.perQMax
+      startTimer()
+    } else {
+      startTimer()  // boss timer continues
+    }
+  } else {
+    onLevelComplete()
+  }
+}
+
+function onWrong() {
+  clearInterval(gs.interval)
+  const isBossHard = gs.isBoss && gs.worldId >= 3
+  if (isBossHard) {
+    showFeedback('💥', 'Wrong! Back to Level 1!', 'wrong-bg', `The ${gs.world.boss} was too strong...`)
+    setTimeout(() => startLevel(gs.worldId, 1), 2500)
+  } else {
+    showFeedback('💥', 'Wrong! Try again!', 'wrong-bg', 'Restarting level...')
+    setTimeout(doRestart, 2000)
+  }
+}
+
+function doRestart() {
+  hideFeedback()
+  startLevel(gs.worldId, gs.levelNum)
+}
+
+// ── Level complete ────────────────────────────────────────────
+async function onLevelComplete() {
+  clearInterval(gs.interval)
+  const isBoss = gs.isBoss
+  const worldId = gs.worldId
+  const levelNum = gs.levelNum
+
+  if (isBoss) {
+    await saveWorldComplete(worldId)
+    showWorldComplete(worldId)
+  } else {
+    showFeedback('⭐', 'Level Clear!', 'correct-bg', 'Keep going!')
+    await saveLevelComplete(worldId, levelNum)
+    setTimeout(() => {
+      hideFeedback()
+      // Refresh level select
+      openWorld(worldId)
+    }, 1800)
+  }
+}
+
+// ── Supabase saves ────────────────────────────────────────────
+async function saveLevelComplete(worldId, levelNum) {
+  const p = currentProgress
+  const done = { ...(p.levels_completed || {}) }
+  if (!done[worldId]) done[worldId] = []
+  if (!done[worldId].includes(levelNum)) done[worldId].push(levelNum)
+  const { data, error } = await supabase
+    .from('progress')
+    .update({ levels_completed: done })
+    .eq('user_id', currentUser.id)
+    .select().single()
+  if (!error && data) currentProgress = { ...data, _username: p._username }
+}
+
+async function saveWorldComplete(worldId) {
+  const p = currentProgress
+  const done = { ...(p.levels_completed || {}) }
+  if (!done[worldId]) done[worldId] = []
+  // Mark all 5 levels done
+  for (let i = 1; i <= 5; i++) if (!done[worldId].includes(i)) done[worldId].push(i)
+
+  const worlds = [...new Set([...(p.worlds_completed || []), worldId])]
+  const trophies = [...new Set([...(p.trophies_earned || []), worldId])]
+  const powers = [...(p.powers_unlocked || []), WORLDS[worldId-1].power]
+  const nextWorld = Math.min(worldId + 1, 7)
+  const compSpeed = { ...(p.completion_speed || {}), [worldId]: p.speed_setting }
+
+  const { data, error } = await supabase
+    .from('progress')
+    .update({
+      levels_completed: done,
+      worlds_completed: worlds,
+      trophies_earned: trophies,
+      powers_unlocked: powers,
+      current_world: nextWorld,
+      completion_speed: compSpeed,
+    })
+    .eq('user_id', currentUser.id)
+    .select().single()
+  if (!error && data) currentProgress = { ...data, _username: p._username }
+}
+
+// ── World Complete & Trophy Shelf ─────────────────────────────
+function spawnConfetti() {
+  const el = document.getElementById('wc-confetti')
+  el.innerHTML = ''
+  const colors = ['#ffd700','#ff6b6b','#7bed9f','#74b9ff','#fd79a8','#fdcb6e','#a29bfe']
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement('div')
+    p.className = 'wc-confetti-piece'
+    p.style.cssText = [
+      `left:${Math.random()*100}%`,
+      `width:${6+Math.random()*8}px`,
+      `height:${6+Math.random()*8}px`,
+      `background:${colors[Math.floor(Math.random()*colors.length)]}`,
+      `border-radius:${Math.random()>0.5?'50%':'2px'}`,
+      `animation-duration:${1.5+Math.random()*2}s`,
+      `animation-delay:${Math.random()*0.8}s`,
+    ].join(';')
+    el.appendChild(p)
+  }
+}
+
+function showWorldComplete(worldId) {
+  const w = WORLDS[worldId-1]
+  const p = currentProgress
+  const wc = p.worlds_completed || []
+  document.getElementById('wc-world-emoji').textContent        = w.emoji
+  document.getElementById('wc-world-name').textContent         = `World ${worldId}: ${w.name}`
+  document.getElementById('wc-power-name').textContent         = w.power
+  document.getElementById('wc-rowen-powers-display').textContent = getRowenPowers(wc)
+  document.getElementById('wc-rowen-title').textContent        = getRowenTitle(wc)
+  spawnConfetti()
+  showScreen('world-complete-screen')
+}
+
+function showTrophyShelf() {
+  const p = currentProgress
+  const earned = p.trophies_earned || []
+  const speeds = p.completion_speed || {}
+  document.getElementById('trophy-shelf-sub').textContent = `${earned.length} of 7 trophies`
+  const list = document.getElementById('trophy-list')
+  list.innerHTML = ''
+  WORLDS.forEach(w => {
+    const isEarned = earned.includes(w.id)
+    const speed = speeds[w.id]
+    const item = document.createElement('div')
+    item.className = `trophy-item${isEarned?' earned':''}`
+    item.innerHTML = `
+      <div class="trophy-item-emoji">${w.emoji}</div>
+      <div class="trophy-item-info">
+        <div class="trophy-item-name">World ${w.id}: ${w.name}</div>
+        ${isEarned?`<div class="trophy-item-power">⚡ ${w.power}${speed?` · <span class="speed-badge ${speed}" style="font-size:0.65rem;padding:2px 7px">${speed.charAt(0).toUpperCase()+speed.slice(1)}</span>`:''}  </div>`:''}
+      </div>
+      <div class="trophy-icon">${isEarned?'🏆':'🔒'}</div>
+    `
+    list.appendChild(item)
+  })
+  showScreen('trophy-screen')
+}
+
+document.getElementById('wc-continue-btn').addEventListener('click', () => showMap())
+document.getElementById('trophy-btn').addEventListener('click', showTrophyShelf)
+document.getElementById('trophy-back-btn').addEventListener('click', () => showScreen('map-screen'))
+
+// ── Feedback overlay ──────────────────────────────────────────
+function showFeedback(emoji, text, bgClass, sub = '') {
+  const ov = document.getElementById('feedback-overlay')
+  ov.className = `feedback-overlay show ${bgClass}`
+  document.getElementById('feedback-big').textContent  = emoji
+  document.getElementById('feedback-text').textContent = text
+  document.getElementById('feedback-sub').textContent  = sub
+}
+function hideFeedback() {
+  document.getElementById('feedback-overlay').className = 'feedback-overlay'
+}
+
+document.getElementById('q-back-btn').addEventListener('click', () => {
+  clearInterval(gs.interval)
+  hideFeedback()
+  if (selectedWorld) openWorld(selectedWorld.id)
+  else showScreen('map-screen')
+})
+</script>
+</body>
+</html>
