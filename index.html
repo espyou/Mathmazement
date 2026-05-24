@@ -309,21 +309,21 @@
     <div class="speed-card" data-speed="easy">
       <div class="speed-card-left">
         <div class="speed-name easy">Easy</div>
-        <div class="speed-detail">20 sec per question · 2 min boss timer</div>
+        <div class="speed-detail">No time limit — take your time!</div>
       </div>
       <div class="speed-emoji">🐢</div>
     </div>
     <div class="speed-card" data-speed="medium">
       <div class="speed-card-left">
         <div class="speed-name medium">Medium</div>
-        <div class="speed-detail">15 sec per question · 90 sec boss timer</div>
+        <div class="speed-detail">30 sec per question · 2 min boss timer</div>
       </div>
       <div class="speed-emoji">🐍</div>
     </div>
     <div class="speed-card" data-speed="hard">
       <div class="speed-card-left">
         <div class="speed-name hard">Hard</div>
-        <div class="speed-detail">10 sec per question · 60 sec boss timer</div>
+        <div class="speed-detail">15 sec per question · 1 min boss timer</div>
       </div>
       <div class="speed-emoji">🦅</div>
     </div>
@@ -511,9 +511,9 @@ const WORLDS = [
 ]
 
 const SPEED_CONFIG = {
-  easy:   { perQ: 20, boss: 120 },
-  medium: { perQ: 15, boss: 90  },
-  hard:   { perQ: 10, boss: 60  },
+  easy:   { perQ: null, boss: null },  // no time limit
+  medium: { perQ: 30,   boss: 120  },
+  hard:   { perQ: 15,   boss: 60   },
 }
 
 const ROWEN_POWER_EMOJIS = ['💚','🦷','🎵','⚡','🦵','🌟','⚡']
@@ -761,7 +761,10 @@ function startLevel(worldId, levelNum) {
   // Boss timer strip
   const strip = document.getElementById('boss-timer-strip')
   const perWrap = document.getElementById('timer-wrap')
-  if (isBoss) {
+  const noTimer = cfg.perQ === null
+  if (noTimer) {
+    strip.style.display = 'none'; perWrap.style.display = 'none'
+  } else if (isBoss) {
     strip.style.display = 'flex'; perWrap.style.display = 'none'
   } else {
     strip.style.display = 'none'; perWrap.style.display = 'block'
@@ -803,8 +806,8 @@ function showQuestion() {
   // Render answer area
   renderAnswerArea(q)
 
-  // Reset per-question timer if not boss
-  if (!gs.isBoss) {
+  // Reset per-question timer if not boss and timer is active
+  if (!gs.isBoss && gs.perQMax !== null) {
     gs.perQLeft = gs.perQMax
     updateTimerBar()
   }
@@ -876,6 +879,8 @@ function renderAnswerArea(q) {
 // ── Timer ─────────────────────────────────────────────────────
 function startTimer() {
   clearInterval(gs.interval)
+  if (gs.perQMax === null && !gs.isBoss) return  // Easy: no timer
+  if (gs.bossMax === null && gs.isBoss) return    // Easy boss: no timer
   gs.interval = setInterval(() => {
     if (gs.answered) return
     if (gs.isBoss) {
